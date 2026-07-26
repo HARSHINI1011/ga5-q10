@@ -74,9 +74,18 @@ app.get('/.well-known/agent-card.json', (req, res) => {
 // Auth + protocol middleware for everything under /a2a
 // =====================================================================
 function requireProtocol(req, res, next) {
-  const authHeader = req.headers['authorization'] || '';
-  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
+  const authHeader = (req.headers['authorization'] || '').trim();
+  const match = authHeader.match(/^Bearer\s+(.+)$/i); // case-insensitive scheme, tolerant spacing
+  const token = match ? match[1].trim() : null;
+
   if (!token || !ALLOWED_TOKENS.has(token)) {
+    // TEMP diagnostic logging — remove once auth is confirmed working.
+    // Logs whether a header was present at all and its length, without leaking the token itself.
+    console.log('AUTH_FAIL', {
+      hadAuthHeader: !!req.headers['authorization'],
+      tokenLen: token ? token.length : 0,
+      allowedCount: ALLOWED_TOKENS.size
+    });
     return res.status(401).json({ error: 'UNAUTHENTICATED' });
   }
   req.principal = token;
